@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kas Kelas — Manajemen Keuangan Kelas</title>
+  <meta name="description" content="Aplikasi manajemen uang kas kelas — catat pemasukan, pengeluaran, dan kelola iuran anggota dengan mudah." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">💰</div>
+        <div class="logo-text">
+          <span class="logo-title">Kas Kelas</span>
+          <span class="logo-sub">Manajemen Keuangan</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard" id="nav-dashboard">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="members" id="nav-members">
+        <span class="nav-icon">👥</span>
+        <span class="nav-label">Anggota</span>
+      </a>
+      <a href="#" class="nav-item" data-page="transactions" id="nav-transactions">
+        <span class="nav-icon">💳</span>
+        <span class="nav-label">Transaksi</span>
+      </a>
+      <a href="#" class="nav-item" data-page="history" id="nav-history">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Riwayat</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="balance-card">
+        <span class="balance-label">Saldo Kas</span>
+        <span class="balance-amount" id="sidebar-balance">Rp 0</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile Overlay -->
+  <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburger" onclick="toggleSidebar()">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="page-title" id="page-title">Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="topbar-date"></div>
+        <button class="btn-primary" id="quick-add-btn" onclick="openModal('add-transaction-modal')">
+          + Tambah Transaksi
+        </button>
+      </div>
+    </header>
+
+    <!-- Pages -->
+    <div class="page-content">
+
+      <!-- ===== DASHBOARD PAGE ===== -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card income-card">
+            <div class="stat-icon">📈</div>
+            <div class="stat-info">
+              <span class="stat-label">Total Pemasukan</span>
+              <span class="stat-value" id="total-income">Rp 0</span>
+            </div>
+          </div>
+          <div class="stat-card expense-card">
+            <div class="stat-icon">📉</div>
+            <div class="stat-info">
+              <span class="stat-label">Total Pengeluaran</span>
+              <span class="stat-value" id="total-expense">Rp 0</span>
+            </div>
+          </div>
+          <div class="stat-card balance-stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-info">
+              <span class="stat-label">Saldo Kas</span>
+              <span class="stat-value" id="total-balance">Rp 0</span>
+            </div>
+          </div>
+          <div class="stat-card members-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+              <span class="stat-label">Total Anggota</span>
+              <span class="stat-value" id="total-members">0 orang</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card chart-card">
+            <div class="card-header">
+              <h2>Grafik Keuangan</h2>
+              <select id="chart-period" onchange="updateChart()">
+                <option value="6">6 Bulan Terakhir</option>
+                <option value="3">3 Bulan Terakhir</option>
+                <option value="12">12 Bulan Terakhir</option>
+              </select>
+            </div>
+            <canvas id="finance-chart" height="120"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Status Iuran Bulan Ini</h2>
+              <span class="badge" id="iuran-badge">— anggota</span>
+            </div>
+            <div class="iuran-summary">
+              <div class="iuran-stat paid">
+                <span class="iuran-count" id="paid-count">0</span>
+                <span class="iuran-label">Sudah Bayar</span>
+              </div>
+              <div class="iuran-divider"></div>
+              <div class="iuran-stat unpaid">
+                <span class="iuran-count" id="unpaid-count">0</span>
+                <span class="iuran-label">Belum Bayar</span>
+              </div>
+            </div>
+            <div class="iuran-progress">
+              <div class="progress-bar">
+                <div class="progress-fill" id="iuran-progress"></div>
+              </div>
+              <span class="progress-label" id="iuran-percent">0%</span>
+            </div>
+            <div class="unpaid-list" id="unpaid-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Transaksi Terbaru</h2>
+            <a href="#" class="link-btn" onclick="navigate('history')">Lihat Semua →</a>
+          </div>
+          <div class="transaction-list" id="recent-transactions"></div>
+        </div>
+      </div>
+
+      <!-- ===== MEMBERS PAGE ===== -->
+      <div class="page" id="page-members">
+        <div class="page-actions">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="member-search" placeholder="Cari anggota..." oninput="filterMembers()" />
+          </div>
+          <button class="btn-primary" onclick="openModal('add-member-modal')">+ Tambah Anggota</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Daftar Anggota</h2>
+            <div class="month-selector">
+              <label>Bulan:</label>
+              <select id="iuran-month" onchange="renderMembersTable()">
+                <option value="0">Januari</option>
+                <option value="1">Februari</option>
+                <option value="2">Maret</option>
+                <option value="3">April</option>
+                <option value="4">Mei</option>
+                <option value="5">Juni</option>
+                <option value="6">Juli</option>
+                <option value="7">Agustus</option>
+                <option value="8">September</option>
+                <option value="9">Oktober</option>
+                <option value="10">November</option>
+                <option value="11">Desember</option>
+              </select>
+              <select id="iuran-year" onchange="renderMembersTable()"></select>
+            </div>
+          </div>
+          <table class="data-table" id="members-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama Anggota</th>
+                <th>Status Iuran</th>
+                <th>Tanggal Bayar</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="members-tbody"></tbody>
+          </table>
+          <div class="empty-state" id="members-empty" style="display:none">
+            <div class="empty-icon">👥</div>
+            <p>Belum ada anggota. Tambahkan anggota pertama!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TRANSACTIONS PAGE ===== -->
+      <div class="page" id="page-transactions">
+        <div class="transactions-layout">
+          <div class="card transaction-form-card">
+            <h2>Tambah Transaksi</h2>
+            <form id="transaction-form" onsubmit="submitTransaction(event)">
+              <div class="form-group">
+                <label>Jenis Transaksi</label>
+                <div class="toggle-group">
+                  <button type="button" class="toggle-btn active" id="type-income" onclick="setType('income')">📈 Pemasukan</button>
+                  <button type="button" class="toggle-btn" id="type-expense" onclick="setType('expense')">📉 Pengeluaran</button>
+                </div>
+                <input type="hidden" id="transaction-type" value="income" />
+              </div>
+              <div class="form-group">
+                <label for="transaction-desc">Keterangan</label>
+                <input type="text" id="transaction-desc" placeholder="Contoh: Iuran Mei, Beli ATK..." required />
+              </div>
+              <div class="form-group">
+                <label for="transaction-amount">Jumlah (Rp)</label>
+                <input type="number" id="transaction-amount" placeholder="0" min="1" required />
+              </div>
+              <div class="form-group">
+                <label for="transaction-category">Kategori</label>
+                <select id="transaction-category">
+                  <option value="iuran">Iuran Kas</option>
+                  <option value="donasi">Donasi</option>
+                  <option value="atk">ATK & Keperluan</option>
+                  <option value="konsumsi">Konsumsi</option>
+                  <option value="kegiatan">Kegiatan</option>
+                  <option value="lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="transaction-date">Tanggal</label>
+                <input type="date" id="transaction-date" required />
+              </div>
+              <div class="form-group" id="member-field" style="display:none">
+                <label for="transaction-member">Anggota (opsional)</label>
+                <select id="transaction-member">
+                  <option value="">-- Pilih Anggota --</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-primary full-width">💾 Simpan Transaksi</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Ringkasan Bulan Ini</h2>
+            </div>
+            <div class="month-summary">
+              <div class="summary-item income">
+                <span class="summary-icon">📈</span>
+                <div>
+                  <span class="summary-label">Pemasukan</span>
+                  <span class="summary-value" id="month-income">Rp 0</span>
+                </div>
+              </div>
+              <div class="summary-item expense">
+                <span class="summary-icon">📉</span>
+                <div>
+                  <span class="summary-label">Pengeluaran</span>
+                  <span class="summary-value" id="month-expense">Rp 0</span>
+                </div>
+              </div>
+              <div class="summary-divider"></div>
+              <div class="summary-item balance">
+                <span class="summary-icon">💰</span>
+                <div>
+                  <span class="summary-label">Saldo Bulan Ini</span>
+                  <span class="summary-value" id="month-balance">Rp 0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== HISTORY PAGE ===== -->
+      <div class="page" id="page-history">
+        <div class="page-actions">
+          <div class="filter-group">
+            <select id="filter-type" onchange="filterHistory()">
+              <option value="all">Semua Jenis</option>
+              <option value="income">Pemasukan</option>
+              <option value="expense">Pengeluaran</option>
+            </select>
+            <select id="filter-month" onchange="filterHistory()">
+              <option value="all">Semua Bulan</option>
+              <option value="0">Januari</option>
+              <option value="1">Februari</option>
+              <option value="2">Maret</option>
+              <option value="3">April</option>
+              <option value="4">Mei</option>
+              <option value="5">Juni</option>
+              <option value="6">Juli</option>
+              <option value="7">Agustus</option>
+              <option value="8">September</option>
+              <option value="9">Oktober</option>
+              <option value="10">November</option>
+              <option value="11">Desember</option>
+            </select>
+            <select id="filter-year" onchange="filterHistory()"></select>
+          </div>
+          <button class="btn-export" onclick="exportPDF()">📄 Export PDF</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Riwayat Transaksi</h2>
+            <span class="badge" id="history-count">0 transaksi</span>
+          </div>
+          <table class="data-table" id="history-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Keterangan</th>
+                <th>Kategori</th>
+                <th>Jenis</th>
+                <th>Jumlah</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+          <div class="empty-state" id="history-empty" style="display:none">
+            <div class="empty-icon">📋</div>
+            <p>Belum ada transaksi. Mulai catat keuangan kasmu!</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ===== MODALS ===== -->
+
+  <!-- Add Transaction Modal -->
+  <div class="modal-overlay" id="add-transaction-modal" onclick="closeModalOutside(event, 'add-transaction-modal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Tambah Transaksi</h3>
+        <button class="modal-close" onclick="closeModal('add-transaction-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="modal-transaction-form" onsubmit="submitModalTransaction(event)">
+          <div class="form-group">
+            <label>Jenis Transaksi</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn active" id="modal-type-income" onclick="setModalType('income')">📈 Pemasukan</button>
+              <button type="button" class="toggle-btn" id="modal-type-expense" onclick="setModalType('expense')">📉 Pengeluaran</button>
+            </div>
+            <input type="hidden" id="modal-transaction-type" value="income" />
+          </div>
+          <div class="form-group">
+            <label for="modal-desc">Keterangan</label>
+            <input type="text" id="modal-desc" placeholder="Contoh: Iuran Mei, Beli ATK..." required />
+          </div>
+          <div class="form-group">
+            <label for="modal-amount">Jumlah (Rp)</label>
+            <input type="number" id="modal-amount" placeholder="0" min="1" required />
+          </div>
+          <div class="form-group">
+            <label for="modal-category">Kategori</label>
+            <select id="modal-category">
+              <option value="iuran">Iuran Kas</option>
+              <option value="donasi">Donasi</option>
+              <option value="atk">ATK & Keperluan</option>
+              <option value="konsumsi">Konsumsi</option>
+              <option value="kegiatan">Kegiatan</option>
+              <option value="lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="modal-date">Tanggal</label>
+            <input type="date" id="modal-date" required />
+          </div>
+          <button type="submit" class="btn-primary full-width">💾 Simpan</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Member Modal -->
+  <div class="modal-overlay" id="add-member-modal" onclick="closeModalOutside(event, 'add-member-modal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Tambah Anggota</h3>
+        <button class="modal-close" onclick="closeModal('add-member-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="add-member-form" onsubmit="submitMember(event)">
+          <div class="form-group">
+            <label for="member-name">Nama Anggota</label>
+            <input type="text" id="member-name" placeholder="Masukkan nama lengkap..." required />
+          </div>
+          <div class="form-group">
+            <label for="member-number">Nomor Absen (opsional)</label>
+            <input type="number" id="member-number" placeholder="1" min="1" />
+          </div>
+          <button type="submit" class="btn-primary full-width">💾 Simpan Anggota</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-overlay" id="confirm-modal" onclick="closeModalOutside(event, 'confirm-modal')">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Konfirmasi Hapus</h3>
+        <button class="modal-close" onclick="closeModal('confirm-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message">Apakah kamu yakin ingin menghapus data ini?</p>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeModal('confirm-modal')">Batal</button>
+          <button class="btn-danger" id="confirm-delete-btn">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" style="display:none;position:fixed;inset:0;background:rgba(13,15,26,0.85);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:16px;backdrop-filter:blur(4px);">
+    <div style="width:44px;height:44px;border:3px solid rgba(124,58,237,0.3);border-top-color:#7c3aed;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+    <span style="color:#94a3b8;font-size:14px;font-family:Inter,sans-serif">Memuat data...</span>
+  </div>
+  <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="members.js"></script>
+  <script src="transactions.js"></script>
+</body>
+</html>
